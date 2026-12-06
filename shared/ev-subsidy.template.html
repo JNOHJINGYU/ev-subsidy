@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전기차 구매 보조금</title>
+<!--
+  ev-subsidy.html — 독립형 전기차 보조금 계산기 (자동 생성 파일: 직접 수정하지 말 것)
+  원본: shared/ev-subsidy.css · shared/ev-subsidy.js · shared/ev-subsidy.template.html
+  생성: python scripts/build-ev-subsidy-html.py   (검사: --check)
+  데이터: data/ev-subsidy.json (HTML에 포함하지 않음 — JSON만 바꾸면 최신 보조금이 반영됨)
+
+  [독립 실행]  ev-subsidy.html 과 data/ev-subsidy.json 을 같은 상대 경로로 두고 http(s)로 연다. (file:// 는 브라우저 정책상 JSON 로딩 불가)
+  [iframe]     <iframe src="ev-subsidy.html?modelId=EQA_250_2&vehiclePrice=0&vehicleName=EQA&theme=dark" style="width:100%;border:0"></iframe>
+               높이는 부모로 {type:'evsubsidy:height', height} 메시지로 전달된다. (쿼리 설정은 iframe 안이거나 로컬 개발 환경에서만 적용)
+  [직접 통합]  이 파일의 <style> 과 <script id="evs-core"> 를 랜딩페이지에 복사하고, <div id="ev-subsidy"> 에
+               initEVSubsidy({ container:'#ev-subsidy', modelId, vehiclePrice, vehicleName, trims:[{modelId,label,price}], dataUrl, theme }) 호출.
+  설정 객체: 로드 전에 window.EV_SUBSIDY_CONFIG = { modelId, vehiclePrice, vehicleName, trims, dataUrl, theme } 를 정의하면 쿼리보다 먼저 적용된다.
+  modelId/trims 를 주면 "랜딩 통합 모드"(차량·가격 고정), 주지 않으면 "독립 모드"(차량 선택·가격 입력).
+-->
+<style>
+html,body{margin:0;padding:0;background:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+body.evs-page-dark{background:#000}
+/*__EVS_CSS__*/
+</style>
+</head>
+<body>
+<div id="ev-subsidy"></div>
+<script id="evs-core">
+/*__EVS_JS__*/
+</script>
+<script id="evs-boot">
+(function () {
+  'use strict';
+  var cfg = {};
+  try { cfg = JSON.parse(JSON.stringify(window.EV_SUBSIDY_CONFIG || {})); } catch (e) { cfg = {}; }
+  // 쿼리 설정은 iframe 안이거나 로컬 개발 환경에서만 허용(공개 주소로 위조 링크를 만들 수 없게 함)
+  var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  var loc = location, dev = loc.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(loc.hostname);
+  if (framed || dev) {
+    var q = new URLSearchParams(loc.search);
+    ['modelId', 'vehicleName', 'theme', 'region'].forEach(function (k) { if (q.get(k)) cfg[k] = q.get(k); });
+    if (q.get('vehiclePrice') && isFinite(+q.get('vehiclePrice'))) cfg.vehiclePrice = +q.get('vehiclePrice');
+    if (q.get('trims')) { try { cfg.trims = JSON.parse(q.get('trims')); } catch (e) { /* 무시 */ } }
+    // 쿼리의 data 는 같은 출처(상대 경로)만 허용. 외부 https 주소는 EV_SUBSIDY_CONFIG.dataUrl 로만 지정한다.
+    if (q.get('data')) { try { var u = new URL(q.get('data'), document.baseURI); if (u.origin === loc.origin) cfg.dataUrl = u.href; } catch (e) { /* 무시 */ } }
+  }
+  var integrated = !!(cfg.modelId || (cfg.trims && cfg.trims.length)); // 랜딩 통합 모드: 차량·가격 고정
+  var theme = cfg.theme === 'dark' ? 'dark' : 'light';
+  if (theme === 'dark') document.body.className = 'evs-page-dark';
+  var opts = {
+    container: '#ev-subsidy', dataUrl: cfg.dataUrl || 'data/ev-subsidy.json', theme: theme, region: cfg.region,
+    modelId: cfg.modelId, vehiclePrice: cfg.vehiclePrice, vehicleName: cfg.vehicleName, trims: cfg.trims,
+    selectModel: !integrated, editablePrice: !integrated
+  };
+  if (cfg.parentOrigin) opts.onChange = function (s) { try { parent.postMessage({ type: 'evsubsidy:state', state: s }, cfg.parentOrigin); } catch (e) { /* 무시 */ } };
+  initEVSubsidy(opts);
+  if (framed && typeof ResizeObserver === 'function') {
+    var last = 0, root = document.documentElement;
+    new ResizeObserver(function () {
+      var h = Math.ceil(root.getBoundingClientRect().height);
+      if (h !== last) { last = h; try { parent.postMessage({ type: 'evsubsidy:height', height: h }, '*'); } catch (e) { /* 무시 */ } }
+    }).observe(root);
+  }
+})();
+</script>
+</body>
+</html>

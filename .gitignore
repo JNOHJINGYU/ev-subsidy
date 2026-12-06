@@ -1,0 +1,7 @@
+*.zip
+backup-v2.2/
+ev-subsidy-v2.2/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

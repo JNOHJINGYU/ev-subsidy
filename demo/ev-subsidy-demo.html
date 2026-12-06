@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>전기차 보조금 계산기 — 테스트</title>
+<link rel="stylesheet" href="../shared/ev-subsidy.css">
+<style>
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; background: #f2f2f2; }
+  .demo-h { max-width: 1040px; margin: 0 auto; padding: 24px 24px 8px; font-size: 12px; color: #777; letter-spacing: .04em; }
+  .demo-state { max-width: 1040px; margin: 0 auto 40px; padding: 0 24px; }
+  .demo-state pre { margin: 0; padding: 16px; background: #fff; font-size: 12px; overflow-x: auto; max-height: 240px; }
+</style>
+</head>
+<body>
+<p class="demo-h">테스트 1 · 차량 선택 · 가격 직접 입력</p>
+<div id="ev-subsidy"></div>
+<div class="demo-state"><pre id="state" aria-label="견적 연동 상태"></pre></div>
+
+<p class="demo-h">테스트 2 · 랜딩페이지 호출 형태 · 공식 목록 미등재 차량(CLA 일렉트릭) · 다크</p>
+<div id="ev-subsidy-cla"></div>
+
+<p class="demo-h">테스트 3 · 라인업 키 전달(복수 트림 → 트림 선택 필요)</p>
+<div id="ev-subsidy-eqb"></div>
+
+<p class="demo-h">테스트 4 · 데이터 로딩 실패</p>
+<div id="ev-subsidy-fail"></div>
+
+<script src="../shared/ev-subsidy.js"></script>
+<script>
+  // 차량가격은 보조금 데이터와 별도 관리. 실제 값은 각 랜딩페이지 설정값을 사용 (테스트에서는 직접 입력).
+  var DATA_URL = '../data/ev-subsidy.json';
+  var calc = initEVSubsidy({
+    container: '#ev-subsidy',
+    modelId: 'EQA_250_2',
+    dataUrl: DATA_URL,
+    selectModel: true,
+    editablePrice: true,
+    onChange: function (s) { document.getElementById('state').textContent = JSON.stringify(s, null, 2); }
+  });
+  initEVSubsidy({ container: '#ev-subsidy-cla', modelId: 'cla-electric', dataUrl: DATA_URL, theme: 'dark', region: '1100' });
+  initEVSubsidy({ container: '#ev-subsidy-eqb', modelId: 'eqb', dataUrl: DATA_URL, trims: [
+    { modelId: 'EQB_300_1', label: 'EQB 300 4MATIC' }, { modelId: 'EQB_300_1F', label: 'EQB 300 4MATIC (CY25/2)' }], editablePrice: true });
+  initEVSubsidy({ container: '#ev-subsidy-fail', modelId: 'EQA_250_2', dataUrl: '../data/not-found.json' });
+</script>
+</body>
+</html>

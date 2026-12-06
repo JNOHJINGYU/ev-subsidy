@@ -1,0 +1,24 @@
+{
+  "_source": "https://www.ev.or.kr/nportal/buySupprt/initSubsiCalcAction.do (제조사 BENZ 선택 시 모델 목록의 value)",
+  "_checkedAt": "2026-12-06",
+  "_note": "models: 공식 모델명 → 공식 모델 코드. lineups: 랜딩페이지 라인업 키 → 사람이 검토한 공식 모델 코드 목록(이름 유사성으로 자동 매칭하지 않음). 신규 공식 모델은 scripts/update-ev-subsidy.py review 로 확인 후 두 곳에 함께 추가한다. models 가 빈 라인업은 공식 보조금 목록 미등재 → 계산기는 '보조금 미확정'.",
+  "maker": {"code": "BENZ", "name": "메르세데스벤츠코리아"},
+  "models": {
+    "EQA 250(Facelift)": "EQA_250_2",
+    "EQB 300 4MATIC(Facelift)": "EQB_300_1",
+    "EQB 300 4MATIC(Facelift)(CY25/2)": "EQB_300_1F"
+  },
+  "lineups": {
+    "cla-electric": {"models": []},
+    "glc-electric": {"models": []},
+    "eqa": {"models": ["EQA_250_2"]},
+    "eqb": {"models": ["EQB_300_1", "EQB_300_1F"]},
+    "eqe": {"models": []},
+    "eqe-suv": {"models": []},
+    "eqs": {"models": []},
+    "eqs-suv": {"models": []},
+    "g-electric": {"models": []},
+    "maybach-eqs": {"models": []}
+  },
+  "reviewedAt": "2026-12-06"
+}

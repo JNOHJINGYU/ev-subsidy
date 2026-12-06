@@ -1,0 +1,66 @@
+name: EV subsidy data
+
+# 이 워크플로는 공식 데이터를 "수집"하지 않는다 (공식 공개 API·다운로드 파일 미확인).
+#  - build   : 담당자가 data/source/ 에 올린 공식 스냅샷을 JSON 으로 가공·검증 (수집일은 스냅샷 값 유지)
+#  - freshness: 매일 수집일 경과(14일)를 점검만 한다. 데이터는 수정하지 않으며, 초과 시 실패로 알린다.
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # 매일 09:00 KST — 점검 전용
+  workflow_dispatch: {}
+  push:
+    paths:
+      - "data/source/**" # 새 공식 스냅샷이 추가되면 가공
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ev-subsidy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 실패하면 이후 단계(커밋·배포)는 실행되지 않고 기존 정상 데이터가 유지된다
+      - name: Review model mapping
+        run: python scripts/update-ev-subsidy.py review
+      - name: Build from snapshots and validate
+        run: python scripts/update-ev-subsidy.py auto
+      - name: Validate
+        run: python scripts/update-ev-subsidy.py validate
+      - name: JSON syntax check
+        run: python -m json.tool data/ev-subsidy.json > /dev/null
+      - name: Standalone HTML is up to date (source: shared/*)
+        run: python scripts/build-ev-subsidy-html.py --check
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- data/ev-subsidy.json; then
+            echo "No data change"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ev-subsidy.json
+          git commit -m "chore(data): rebuild EV subsidy data from official snapshot"
+          git push
+
+  freshness:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check capture age (read-only)
+        run: python scripts/update-ev-subsidy.py check
