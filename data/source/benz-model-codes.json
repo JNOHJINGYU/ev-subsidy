@@ -11,6 +11,7 @@
   "lineups": {
     "cla-electric": {"models": []},
     "glc-electric": {"models": []},
+    "glb-electric": {"models": []},
     "eqa": {"models": ["EQA_250_2"]},
     "eqb": {"models": ["EQB_300_1", "EQB_300_1F"]},
     "eqe": {"models": []},

@@ -65,6 +65,7 @@ APPROVAL_PATH = os.path.join(SRC_DIR, "transition-approvals.json")  # 연도 변
 LINEUP = {
     "cla-electric": ("CLA 일렉트릭", r"^CLA\b"),
     "glc-electric": ("GLC 일렉트릭", r"^GLC\b"),
+    "glb-electric": ("GLB 일렉트릭", r"^GLB\b"),
     "eqa": ("EQA", r"^EQA\b"),
     "eqb": ("EQB", r"^EQB\b"),
     "eqe": ("EQE", r"^EQE\b(?!.*SUV)"),
@@ -237,7 +238,11 @@ def build_doc(local_path: str, pay_path: str | None) -> dict:
         ids = [i for i in ids if i in models]
         if gone:
             die(f"{key}: 매핑된 모델 코드가 이번 스냅샷에 없음 {gone} — benz-model-codes.json 점검 필요")
-        lineup[key] = {"label": label, "status": "listed" if ids else "not_listed", "models": ids}
+        # excluded = 공식적으로 지급 대상이 아님(근거·확인일 필수). not_listed(미확정)와 구분한다
+        ex = lmap.get(key, {}).get("excluded")
+        if ex and (ids or not ex.get("source") or not ex.get("verifiedAt")):
+            die(f"{key}: excluded 는 models 가 비어 있고 source·verifiedAt 이 있어야 합니다")
+        lineup[key] = {"label": label, "status": "listed" if ids else "excluded" if ex else "not_listed", "models": ids}
     stray = [mid for mid in models if not any(mid in v["models"] for v in lineup.values())]
     if stray:
         die(f"라인업 미지정 모델: {stray} — benz-model-codes.json 의 lineups 에 추가 필요")
@@ -457,8 +462,8 @@ def validate_doc(d: dict, strict_time: bool = True) -> list[str]:
     if len(names) != len(set(names)):
         e.append("모델명 중복")
     for key, lu in d.get("lineup", {}).items():
-        if lu["status"] == "not_listed" and lu["models"]:
-            e.append(f"{key}: not_listed 인데 모델 존재")
+        if lu["status"] != "listed" and lu["models"]:
+            e.append(f"{key}: {lu['status']} 인데 모델 존재")
     for cd, r in regions.items():
         if not re.fullmatch(r"\d{4,5}", cd) or cd in NON_MUNICIPAL:
             e.append(f"{cd}: 지자체 코드 오류")
