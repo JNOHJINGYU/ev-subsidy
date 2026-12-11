@@ -39,7 +39,7 @@ jobs:
         run: python scripts/update-ev-subsidy.py validate
       - name: JSON syntax check
         run: python -m json.tool data/ev-subsidy.json > /dev/null
-      - name: Standalone HTML is up to date (source: shared/*)
+      - name: "Standalone HTML is up to date (source: shared/*)"
         run: python scripts/build-ev-subsidy-html.py --check
 
       - name: Commit if changed
